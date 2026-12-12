@@ -52,6 +52,8 @@ const money = (value: number | string | null | undefined) =>
   new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(value || 0));
 
 export default function DistributorDashboard({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
+  const positionLabel = profile.role === 'mobile_stockist' ? 'Mobile Stockist' : profile.role === 'branch_operator' ? 'Branch Operator' : 'Distributor';
+  const dashboardRpc = profile.role === 'mobile_stockist' ? 'get_mobile_stockist_dashboard' : profile.role === 'branch_operator' ? 'get_branch_operator_dashboard' : 'get_distributor_dashboard';
   const [dashboard, setDashboard] = useState<DistributorDashboardData | null>(null);
   const [summary, setSummary] = useState<CommissionSummary | null>(null);
   const [activationStatus, setActivationStatus] = useState<MonthlyActivationStatus | null>(null);
@@ -70,7 +72,7 @@ export default function DistributorDashboard({ profile, onSignOut }: { profile: 
     setError('');
     try {
       const [dashboardResult, summaryResult, historyResult, rankResult, activationResult] = await Promise.all([
-        supabase.rpc('get_distributor_dashboard'),
+        supabase.rpc(dashboardRpc)
         supabase.rpc('get_member_commission_summary'),
         supabase.rpc('get_member_withdrawal_history'),
         supabase.rpc('get_distributor_rank_progress'),
@@ -95,7 +97,7 @@ export default function DistributorDashboard({ profile, onSignOut }: { profile: 
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [dashboardRpc]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -158,10 +160,10 @@ export default function DistributorDashboard({ profile, onSignOut }: { profile: 
         <aside className="amanah-sidebar flex shrink-0 flex-col rounded-[1.5rem] bg-emerald-950 p-4 text-white shadow-lg lg:sticky lg:top-24 lg:h-[calc(100vh-7rem)] lg:w-60">
           <div className="border-b border-white/10 px-2 pb-5">
             <p className="text-lg font-black tracking-[.16em]">JP MARKETING</p>
-            <p className="mt-1 text-[10px] uppercase tracking-[.2em] text-emerald-200/70">Distributor workspace</p>
+            <p className="mt-1 text-[10px] uppercase tracking-[.2em] text-emerald-200/70">{positionLabel} workspace</p>
           </div>
           <p className="mt-5 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-emerald-200/60">My sections</p>
-          <nav aria-label="Distributor dashboard sections" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:flex-col">
+          <nav aria-label={`${positionLabel} dashboard sections`} className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:flex-col">
             {navigation.map((item) => {
               const Icon = item.icon;
               const selected = activeSection === item.id;
@@ -228,7 +230,7 @@ export default function DistributorDashboard({ profile, onSignOut }: { profile: 
                   <p className="mt-2 text-xs text-slate-500">Total commission already claimed</p>
                 </article>
                 <article className="flex min-h-48 flex-col justify-between rounded-2xl border-2 border-amber-300 bg-amber-50 p-5 shadow-sm">
-                  <div className="flex items-center gap-2 text-amber-900"><Award className="h-5 w-5" /><span className="text-xs font-bold uppercase tracking-wide">Distributor Leadership Bonus</span></div>
+                  <div className="flex items-center gap-2 text-amber-900"><Award className="h-5 w-5" /><span className="text-xs font-bold uppercase tracking-wide">Leadership Bonus</span></div>
                   <div>
                     <p className="mt-3 text-3xl font-extrabold text-emerald-950 tabular-nums">{loading ? '—' : money(summary?.leadership_approved)}</p>
                     <p className="mt-2 text-xs font-medium text-amber-900">Total approved leadership bonus</p>
@@ -306,7 +308,7 @@ export default function DistributorDashboard({ profile, onSignOut }: { profile: 
                   <div className="mt-4 space-y-4">
                     <div className="flex items-center justify-between gap-4"><span className="text-sm text-slate-500">Approved Unilevel Commission</span><strong className="text-slate-900">{money(summary?.unilevel_approved)}</strong></div>
                     <div className="flex items-center justify-between gap-4"><span className="text-sm text-slate-500">Approved JMO / SMO Commission</span><strong className="text-slate-900">{money(summary?.positional_approved)}</strong></div>
-                    <div className="flex items-center justify-between gap-4"><span className="text-sm text-slate-500">Approved Distributor Leadership Bonus</span><strong className="text-slate-900">{money(summary?.leadership_approved)}</strong></div>
+                    <div className="flex items-center justify-between gap-4"><span className="text-sm text-slate-500">Approved Leadership Bonus</span><strong className="text-slate-900">{money(summary?.leadership_approved)}</strong></div>
                     <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-4"><span className="text-sm font-semibold text-slate-700">Total Approved</span><strong className="text-lg text-emerald-900">{money(Number(summary?.unilevel_approved || 0) + Number(summary?.positional_approved || 0) + Number(summary?.leadership_approved || 0))}</strong></div>
                   </div>
                 </article>
