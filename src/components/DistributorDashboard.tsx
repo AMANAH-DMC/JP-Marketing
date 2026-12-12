@@ -72,7 +72,7 @@ export default function DistributorDashboard({ profile, onSignOut }: { profile: 
     setError('');
     try {
       const [dashboardResult, summaryResult, historyResult, rankResult, activationResult] = await Promise.all([
-        supabase.rpc(dashboardRpc)
+        supabase.rpc(dashboardRpc),
         supabase.rpc('get_member_commission_summary'),
         supabase.rpc('get_member_withdrawal_history'),
         supabase.rpc('get_distributor_rank_progress'),
