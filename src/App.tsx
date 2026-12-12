@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from './lib/supabase';
 import AdminDashboard from './components/AdminDashboard';
 import DistributorDashboard from './components/DistributorDashboard';
-import BranchOperatorDashboard from './components/BranchOperatorDashboard';
-import MobileStockistDashboard from './components/MobileStockistDashboard';
 import FrontDeskDashboard from './components/FrontDeskDashboard';
 import {
   Leaf,
@@ -313,7 +311,6 @@ export default function AmanahApp() {
   const [authForm, setAuthForm] = useState({
     fullName: '',
     memberCode: '',
-    partnershipCategory: 'distributor',
     sponsorUsername: '',
     email: '',
     username: '',
@@ -465,14 +462,13 @@ export default function AmanahApp() {
 
   const completeActivation = async () => {
     if (!supabase) throw new Error('Supabase is not configured.');
-    if (!authForm.fullName.trim() || !authForm.memberCode.trim() || !authForm.partnershipCategory || !authForm.sponsorUsername.trim()) {
-      throw new Error('Enter your full legal name, partnership category, sponsor username, and Admin-issued activation code.');
+    if (!authForm.fullName.trim() || !authForm.memberCode.trim() || !authForm.sponsorUsername.trim()) {
+      throw new Error('Enter your full legal name, sponsor username, and Admin-issued activation code.');
     }
-    const { error } = await supabase.rpc('register_member_with_category', {
+    const { error } = await supabase.rpc('register_member_from_activation_code', {
       p_activation_code: authForm.memberCode.trim(),
       p_full_name: authForm.fullName.trim(),
       p_mobile_number: null,
-      p_selected_role: authForm.partnershipCategory,
       p_sponsor_username: authForm.sponsorUsername.trim(),
     });
     if (error) throw error;
@@ -509,8 +505,8 @@ export default function AmanahApp() {
       setAuthFeedback({ loading: false, status: 'validation_error', message: 'Password must be at least 6 characters long.' });
       return;
     }
-    if (authMode === 'register' && (!authForm.fullName.trim() || !authForm.memberCode.trim() || !authForm.partnershipCategory || !authForm.sponsorUsername.trim())) {
-      setAuthFeedback({ loading: false, status: 'validation_error', message: 'Full legal name, partnership category, sponsor username, and activation code are required.' });
+    if (authMode === 'register' && (!authForm.fullName.trim() || !authForm.memberCode.trim() || !authForm.sponsorUsername.trim())) {
+      setAuthFeedback({ loading: false, status: 'validation_error', message: 'Full legal name, sponsor username, and activation code are required.' });
       return;
     }
 
@@ -577,9 +573,12 @@ export default function AmanahApp() {
         await supabase.auth.signOut();
         throw new Error('This member account is not active. Contact an JP MARKETING administrator.');
       }
-      if (profile.role !== selectedRole) {
+      const roleAllowedForPortal = portalAccess === 'member'
+        ? ['distributor', 'mobile_stockist', 'branch_operator'].includes(profile.role)
+        : profile.role === selectedRole;
+      if (!roleAllowedForPortal) {
         await supabase.auth.signOut();
-        throw new Error(`This account is assigned to ${profile.role.replaceAll('_', ' ')}. Select that role and sign in again.`);
+        throw new Error(`This account is assigned to ${profile.role.replaceAll('_', ' ')} and cannot use the selected portal.`);
       }
       setMemberProfile(profile);
       setActiveView('portal');
@@ -808,10 +807,8 @@ export default function AmanahApp() {
          ===================================================================== */}
       {activeView === 'portal' ? (memberProfile?.role === 'admin' ? (
         <AdminDashboard profile={memberProfile} onSignOut={handleSignOut} />
-      ) : memberProfile?.role === 'distributor' ? (
+      ) : ['distributor', 'mobile_stockist', 'branch_operator'].includes(memberProfile?.role || '') ? (
         <DistributorDashboard profile={memberProfile} onSignOut={handleSignOut} />
-      ) : memberProfile?.role === 'branch_operator' ? (
-        <BranchOperatorDashboard profile={memberProfile} onSignOut={handleSignOut} />
       ) : memberProfile?.role === 'manager' ? (
         <main className="min-h-screen bg-slate-50 px-4 pt-32 pb-16">
           <section className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
@@ -908,7 +905,7 @@ export default function AmanahApp() {
                   </p>
                   <div className="grid grid-cols-3 gap-2">
                     {([
-                      { id: 'member', role: 'distributor', title: 'Member', detail: 'Distributor access', icon: User },
+                      { id: 'member', role: 'distributor', title: 'Member', detail: 'Distributor · Mobile Stockist · Branch Operator', icon: User },
                       { id: 'admin', role: 'admin', title: 'Admin', detail: 'System management', icon: ShieldCheck },
                       { id: 'front_desk', role: 'front_desk', title: 'Front Desk', detail: 'Orders & receipts', icon: ShoppingBag },
                     ] as const).map((portal) => {
@@ -1006,18 +1003,9 @@ export default function AmanahApp() {
                           className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none text-sm transition-all" />
                       </div>
                     </div>
-                    <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                        Partnership Category *
-                      </label>
-                      <select required value={authForm.partnershipCategory}
-                        onChange={(e) => setAuthForm({ ...authForm, partnershipCategory: e.target.value })}
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none text-sm transition-all">
-                        <option value="distributor">Distributor</option>
-                        <option value="manager">Manager</option>
-                        <option value="branch_operator">Branch Operator</option>
-                        <option value="mobile_stockist">Mobile Stockist</option>
-                      </select>
+                    <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-4 py-3">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-emerald-800">Account Position</p>
+                      <p className="mt-1 text-sm text-slate-600">Automatically assigned from your Admin-issued activation code.</p>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
