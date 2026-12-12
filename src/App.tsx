@@ -817,8 +817,6 @@ export default function AmanahApp() {
             <button type="button" onClick={handleSignOut} className="mt-6 rounded-xl bg-emerald-900 px-5 py-3 text-sm font-semibold text-white">Sign out</button>
           </section>
         </main>
-      ) : memberProfile?.role === 'mobile_stockist' ? (
-        <MobileStockistDashboard profile={memberProfile} onSignOut={handleSignOut} />
       ) : memberProfile?.role === 'front_desk' ? (
         <FrontDeskDashboard profile={memberProfile} onSignOut={handleSignOut} />
       ) : (
