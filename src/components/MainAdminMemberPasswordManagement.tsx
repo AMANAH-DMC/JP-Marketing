@@ -25,6 +25,7 @@ export default function MainAdminMemberPasswordManagement() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [bulkResetting, setBulkResetting] = useState(false);
 
   const loadMembers = useCallback(async (nextOffset = 0, term = search) => {
     if (!supabase) {
@@ -89,6 +90,34 @@ export default function MainAdminMemberPasswordManagement() {
     }
   };
 
+  const resetAllDistributorPasswords = async () => {
+    if (!supabase || bulkResetting) return;
+    const confirmed = window.confirm(
+      'This one-time action will reset every existing Distributor account to the approved shared temporary password and require each member to change it before entering the dashboard. Mobile Stockist, Branch Operator, Admin, and all non-password member records will remain unchanged. Continue?',
+    );
+    if (!confirmed) return;
+    setBulkResetting(true);
+    setError('');
+    setNotice('');
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke('admin-member-passwords', {
+        body: { action: 'reset_all_distributor_temporary_passwords' },
+      });
+      if (invokeError) throw invokeError;
+      if (data?.reset_count > 0) {
+        setNotice(data.failed_count
+          ? `Temporary password set for ${data.reset_count} Distributors. ${data.failed_count} accounts could not be reset; review the error and retry after resolving those records.`
+          : `Completed: ${data.reset_count} Distributor accounts now require a new password before accessing the dashboard.`);
+      }
+      if (!data?.success) throw new Error(data?.message || data?.error || 'The Distributor password reset did not complete.');
+      await loadMembers(0, search);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to complete the Distributor temporary password reset.');
+    } finally {
+      setBulkResetting(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <article className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5">
@@ -98,6 +127,16 @@ export default function MainAdminMemberPasswordManagement() {
             <h2 className="font-bold text-emerald-950">Main Admin-only password controls</h2>
             <p className="mt-1 text-sm leading-relaxed text-emerald-900">Existing passwords cannot be viewed. You can set a replacement password for a selected member. No password changes occur until you confirm the reset.</p>
           </div>
+        </div>
+      </article>
+
+      <article className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-2xl">
+            <h2 className="font-bold text-amber-950">One-time Distributor temporary password setup</h2>
+            <p className="mt-1 text-sm leading-relaxed text-amber-900">Set existing Distributor accounts to the approved shared temporary password. Each affected member must choose a new password before the dashboard opens. This action is restricted to Distributor accounts and can only complete once.</p>
+          </div>
+          <button type="button" onClick={() => void resetAllDistributorPasswords()} disabled={bulkResetting} className="shrink-0 rounded-xl bg-amber-900 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{bulkResetting ? 'Resetting Distributor accounts…' : 'Run one-time Distributor reset'}</button>
         </div>
       </article>
 
