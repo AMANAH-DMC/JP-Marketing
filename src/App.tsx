@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase';
 import AdminDashboard from './components/AdminDashboard';
 import DistributorDashboard from './components/DistributorDashboard';
 import FrontDeskDashboard from './components/FrontDeskDashboard';
+import MemberPasswordChange from './components/MemberPasswordChange';
 import {
   Leaf,
   Menu,
@@ -322,7 +323,7 @@ export default function AmanahApp() {
     message: string;
   }>({ loading: false, status: 'idle', message: '' });
   const [memberProfile, setMemberProfile] = useState<{
-    id: string; member_number: string; full_name: string; role: string; account_status: string;
+    id: string; member_number: string; full_name: string; role: string; account_status: string; must_change_password: boolean;
   } | null>(null);
   const [hasAuthenticatedSession, setHasAuthenticatedSession] = useState(false);
   const [activationRole, setActivationRole] = useState<'distributor' | 'mobile_stockist' | 'branch_operator' | 'manager'>('distributor');
@@ -452,7 +453,7 @@ export default function AmanahApp() {
     if (!supabase) throw new Error('Supabase is not configured.');
     const { data, error } = await supabase
       .from('member_profiles')
-      .select('id, member_number, full_name, role, account_status')
+      .select('id, member_number, full_name, role, account_status, must_change_password')
       .eq('id', userId)
       .maybeSingle();
     if (error) throw error;
@@ -499,8 +500,8 @@ export default function AmanahApp() {
       setAuthFeedback({ loading: false, status: 'validation_error', message: 'Choose a username 3–40 characters long using letters, numbers, dots, underscores, or hyphens.' });
       return;
     }
-    if ((authMode === 'login' && authForm.password.length < 6) || (authMode === 'register' && !sessionAvailable && authForm.password.length < 12)) {
-      setAuthFeedback({ loading: false, status: 'validation_error', message: authMode === 'register' ? 'New passwords must be at least 12 characters long.' : 'Password must be at least 6 characters long.' });
+    if ((authMode === 'login' && authForm.password.length < 6) || (authMode === 'register' && !sessionAvailable && authForm.password.length < 9)) {
+      setAuthFeedback({ loading: false, status: 'validation_error', message: authMode === 'register' ? 'New passwords must be at least 9 characters long.' : 'Password must be at least 6 characters long.' });
       return;
     }
     if (authMode === 'register' && (!authForm.fullName.trim() || !authForm.memberCode.trim() || !authForm.sponsorUsername.trim())) {
@@ -803,7 +804,9 @@ export default function AmanahApp() {
       {/* =====================================================================
           CONDITIONAL VIEW: SUPABASE-READY JP MARKETING SYSTEM PORTAL OR LANDING PAGE
          ===================================================================== */}
-      {activeView === 'portal' ? (memberProfile?.role === 'admin' ? (
+      {activeView === 'portal' ? (memberProfile?.must_change_password && ['distributor', 'mobile_stockist', 'branch_operator'].includes(memberProfile.role) ? (
+        <MemberPasswordChange forced onComplete={() => setMemberProfile((current) => current ? { ...current, must_change_password: false } : current)} />
+      ) : memberProfile?.role === 'admin' ? (
         <AdminDashboard profile={memberProfile} onSignOut={handleSignOut} />
       ) : ['distributor', 'mobile_stockist', 'branch_operator'].includes(memberProfile?.role || '') ? (
         <DistributorDashboard profile={memberProfile} onSignOut={handleSignOut} />
