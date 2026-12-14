@@ -499,8 +499,8 @@ export default function AmanahApp() {
       setAuthFeedback({ loading: false, status: 'validation_error', message: 'Choose a username 3–40 characters long using letters, numbers, dots, underscores, or hyphens.' });
       return;
     }
-    if ((authMode === 'login' || (authMode === 'register' && !sessionAvailable)) && authForm.password.length < 6) {
-      setAuthFeedback({ loading: false, status: 'validation_error', message: 'Password must be at least 6 characters long.' });
+    if ((authMode === 'login' && authForm.password.length < 6) || (authMode === 'register' && !sessionAvailable && authForm.password.length < 12)) {
+      setAuthFeedback({ loading: false, status: 'validation_error', message: authMode === 'register' ? 'New passwords must be at least 12 characters long.' : 'Password must be at least 6 characters long.' });
       return;
     }
     if (authMode === 'register' && (!authForm.fullName.trim() || !authForm.memberCode.trim() || !authForm.sponsorUsername.trim())) {
@@ -1054,16 +1054,7 @@ export default function AmanahApp() {
                         Password
                       </label>
                       {authMode === 'login' && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAuthMode('forgot');
-                            setAuthFeedback({ loading: false, status: 'idle', message: '' });
-                          }}
-                          className="text-xs font-semibold text-emerald-700 hover:text-emerald-900"
-                        >
-                          Forgot Password?
-                        </button>
+                        <span className="text-xs font-semibold text-slate-500">Forgot password? Contact an Admin.</span>
                       )}
                     </div>
                     <div className="relative">
