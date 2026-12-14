@@ -56,8 +56,8 @@ export default function MainAdminMemberPasswordManagement() {
     if (!supabase || !selected || saving) return;
     setError('');
     setNotice('');
-    if (password.length < 12 || password.length > 128) {
-      setError('Use a password between 12 and 128 characters.');
+    if (password.length < 9 || password.length > 128) {
+      setError('Use a password between 9 and 128 characters.');
       return;
     }
     if (password !== confirmPassword) {
@@ -141,8 +141,8 @@ export default function MainAdminMemberPasswordManagement() {
       {selected && <article className="rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-6">
         <div className="mb-4"><h2 className="font-bold text-amber-950">Set a new password</h2><p className="mt-1 text-sm text-amber-900">{selected.full_name} · {selected.member_number || 'No member number'} · {selected.role.replaceAll('_', ' ')}</p></div>
         <form onSubmit={resetPassword} className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-sm font-semibold text-slate-700">New password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={12} maxLength={128} required autoComplete="new-password" placeholder="At least 12 characters" className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 font-normal" /></label>
-          <label className="space-y-1 text-sm font-semibold text-slate-700">Confirm new password<input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={12} maxLength={128} required autoComplete="new-password" placeholder="Re-enter the new password" className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 font-normal" /></label>
+          <label className="space-y-1 text-sm font-semibold text-slate-700">New password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={9} maxLength={128} required autoComplete="new-password" placeholder="At least 9 characters" className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 font-normal" /></label>
+          <label className="space-y-1 text-sm font-semibold text-slate-700">Confirm new password<input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={9} maxLength={128} required autoComplete="new-password" placeholder="Re-enter the new password" className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 font-normal" /></label>
           <div className="flex flex-wrap gap-2 sm:col-span-2"><button type="submit" disabled={saving || !password || !confirmPassword} className="rounded-xl bg-amber-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Updating securely…' : 'Confirm password reset'}</button><button type="button" onClick={() => { setSelected(null); setPassword(''); setConfirmPassword(''); }} disabled={saving} className="rounded-xl border border-amber-300 px-4 py-2.5 text-sm font-semibold text-amber-950">Cancel</button></div>
         </form>
       </article>}
