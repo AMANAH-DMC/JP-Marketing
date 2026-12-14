@@ -545,7 +545,13 @@ export default function AmanahApp() {
       });
       const loginResult = await loginResponse.json();
       if (!loginResponse.ok || !loginResult?.session?.access_token || !loginResult?.session?.refresh_token) {
-        throw new Error(loginResult?.error || 'Username or password is incorrect.');
+        const loginMessage =
+          loginResult?.diagnostic_stage === 'USERNAME_NOT_FOUND'
+            ? 'Username not found. Please check your username.'
+            : loginResult?.diagnostic_stage === 'AUTH_PASSWORD_REJECTED'
+              ? 'Incorrect password. Please try again.'
+              : loginResult?.error || 'Unable to sign in. Please try again.';
+        throw new Error(loginMessage);
       }
       const { data, error } = await supabase.auth.setSession({
         access_token: loginResult.session.access_token,
