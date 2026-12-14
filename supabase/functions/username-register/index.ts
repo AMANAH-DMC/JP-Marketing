@@ -31,8 +31,8 @@ Deno.serve(async (req: Request) => {
     if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(username)) {
       return json({ error: "Username must be 3–40 characters using letters, numbers, dots, underscores, or hyphens." }, 400);
     }
-    if (password.length < 12 || password.length > 128) {
-      return json({ error: "Password must be between 12 and 128 characters." }, 400);
+    if (password.length < 9 || password.length > 128) {
+      return json({ error: "Password must be between 9 and 128 characters." }, 400);
     }
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey, {
