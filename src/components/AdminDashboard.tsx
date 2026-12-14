@@ -172,8 +172,8 @@ export default function AdminDashboard({
       setPasswordError('Authentication service is unavailable.');
       return;
     }
-    if (newAdminPassword.length < 8) {
-      setPasswordError('Password must be at least 8 characters long.');
+    if (newAdminPassword.length < 9) {
+      setPasswordError('Password must be at least 9 characters long.');
       return;
     }
     if (newAdminPassword !== confirmAdminPassword) {
@@ -473,8 +473,8 @@ export default function AdminDashboard({
                   <div><h2 className="font-bold text-slate-900">Change Admin Password</h2><p className="text-sm text-slate-500">Update the password for your currently signed-in Admin account.</p></div>
                 </div>
                 <form onSubmit={changeAdminPassword} className="mt-6 space-y-4">
-                  <div><label htmlFor="admin-new-password" className="mb-1.5 block text-sm font-medium text-slate-700">New password</label><input id="admin-new-password" type="password" autoComplete="new-password" value={newAdminPassword} onChange={(event) => setNewAdminPassword(event.target.value)} minLength={8} required className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" placeholder="At least 8 characters" /></div>
-                  <div><label htmlFor="admin-confirm-password" className="mb-1.5 block text-sm font-medium text-slate-700">Confirm new password</label><input id="admin-confirm-password" type="password" autoComplete="new-password" value={confirmAdminPassword} onChange={(event) => setConfirmAdminPassword(event.target.value)} minLength={8} required className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" placeholder="Re-enter your new password" /></div>
+                  <div><label htmlFor="admin-new-password" className="mb-1.5 block text-sm font-medium text-slate-700">New password</label><input id="admin-new-password" type="password" autoComplete="new-password" value={newAdminPassword} onChange={(event) => setNewAdminPassword(event.target.value)} minLength={9} required className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" placeholder="At least 9 characters" /></div>
+                  <div><label htmlFor="admin-confirm-password" className="mb-1.5 block text-sm font-medium text-slate-700">Confirm new password</label><input id="admin-confirm-password" type="password" autoComplete="new-password" value={confirmAdminPassword} onChange={(event) => setConfirmAdminPassword(event.target.value)} minLength={9} required className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" placeholder="Re-enter your new password" /></div>
                   {passwordError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{passwordError}</p>}
                   {passwordMessage && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{passwordMessage}</p>}
                   <button type="submit" disabled={passwordSaving || !newAdminPassword || !confirmAdminPassword} className="rounded-xl bg-emerald-900 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">{passwordSaving ? 'Changing password…' : 'Change password'}</button>
