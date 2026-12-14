@@ -6,3 +6,6 @@ verify_jwt = true
 
 [functions.admin-member-passwords]
 verify_jwt = true
+
+[functions.username-register]
+verify_jwt = false
