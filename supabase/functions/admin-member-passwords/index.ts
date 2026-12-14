@@ -65,8 +65,6 @@ Deno.serve(async (req: Request) => {
       const { data: previousBatch, error: batchCheckError } = await adminClient
         .from("admin_staff_account_events")
         .select("id")
-        .eq("actor_id", callerData.user.id)
-        .eq("target_user_id", callerData.user.id)
         .eq("event_type", "password_reset")
         .contains("details", { reset_type: "distributor_temporary_password_bulk" })
         .limit(1)
