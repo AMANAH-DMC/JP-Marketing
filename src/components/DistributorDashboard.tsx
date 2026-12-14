@@ -3,6 +3,7 @@ import { RefreshCw, Wallet, CheckCircle2, AlertCircle, LogOut, Users, Network, A
 import { supabase } from '../lib/supabase';
 import { ProductCodeRedemption } from './ProductCodePanels';
 import DistributorNetworkExplorer from './DistributorNetworkExplorer';
+import MemberPasswordChange from './MemberPasswordChange';
 
 type Profile = {
   id: string;
@@ -64,7 +65,7 @@ export default function DistributorDashboard({ profile, onSignOut }: { profile: 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [activeSection, setActiveSection] = useState<'overview' | 'product-coding' | 'genealogy' | 'withdrawals'>('overview');
+  const [activeSection, setActiveSection] = useState<'overview' | 'product-coding' | 'genealogy' | 'withdrawals' | 'account'>('overview');
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -152,6 +153,7 @@ export default function DistributorDashboard({ profile, onSignOut }: { profile: 
     { id: 'product-coding' as const, label: 'Product Coding', icon: Package },
     { id: 'genealogy' as const, label: 'Genealogy', icon: UsersRound },
     { id: 'withdrawals' as const, label: 'Withdrawals', icon: Network },
+    { id: 'account' as const, label: 'Account', icon: UserRound },
   ];
 
   return (
@@ -368,6 +370,13 @@ export default function DistributorDashboard({ profile, onSignOut }: { profile: 
                   <button type="submit" disabled={!summary?.eligible_to_withdraw || submitting || loading} className="w-full rounded-xl bg-emerald-950 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{submitting ? 'Submitting…' : 'Submit withdrawal request'}</button>
                 </form>
               </article>
+            </section>
+          )}
+
+          {activeSection === 'account' && (
+            <section className="space-y-4">
+              <div><p className="text-xs font-bold uppercase tracking-widest text-emerald-800">Account settings</p><h2 className="mt-1 text-xl font-extrabold text-slate-900">Account Security</h2><p className="mt-1 text-sm text-slate-500">Change your password whenever you need to keep your account secure.</p></div>
+              <MemberPasswordChange onComplete={() => setNotice('Your account password was updated successfully.')} />
             </section>
           )}
         </div>
