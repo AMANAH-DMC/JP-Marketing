@@ -304,7 +304,7 @@ export default function AmanahApp() {
   });
 
   // Supabase-Ready Login / Registration Portal State
-  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [selectedRole, setSelectedRole] = useState<UnilevelRoleId>('distributor');
   const [portalAccess, setPortalAccess] = useState<'member' | 'admin' | 'front_desk'>('member');
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -312,7 +312,6 @@ export default function AmanahApp() {
     fullName: '',
     memberCode: '',
     sponsorUsername: '',
-    email: '',
     username: '',
     password: '',
     rememberMe: true,
@@ -491,14 +490,13 @@ export default function AmanahApp() {
     const { data: currentSessionData } = await supabase.auth.getSession();
     const sessionAvailable = Boolean(currentSessionData.session);
     setHasAuthenticatedSession(sessionAvailable);
-    const email = authForm.email.trim() || currentSessionData.session?.user.email || '';
-    const username = authForm.username.trim();
+    const username = authForm.username.trim().toLowerCase();
     if (authMode === 'login' && !username) {
       setAuthFeedback({ loading: false, status: 'validation_error', message: 'Enter your assigned username or Member Number.' });
       return;
     }
-    if ((authMode === 'register' || authMode === 'forgot') && !email) {
-      setAuthFeedback({ loading: false, status: 'validation_error', message: 'Enter the email address registered to your account.' });
+    if (authMode === 'register' && !/^[a-z0-9][a-z0-9._-]{2,39}$/.test(username)) {
+      setAuthFeedback({ loading: false, status: 'validation_error', message: 'Choose a username 3–40 characters long using letters, numbers, dots, underscores, or hyphens.' });
       return;
     }
     if ((authMode === 'login' || (authMode === 'register' && !sessionAvailable)) && authForm.password.length < 6) {
@@ -512,29 +510,25 @@ export default function AmanahApp() {
 
     setAuthFeedback({ loading: true, status: 'idle', message: '' });
     try {
-      if (authMode === 'forgot') {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
-        });
-        if (error) throw error;
-        setAuthFeedback({ loading: false, status: 'configured_ready', message: 'If this email belongs to an account, a password recovery link has been sent.' });
-        return;
-      }
-
       if (authMode === 'register') {
         if (!sessionAvailable) {
-          const { data, error } = await supabase.auth.signUp({
-            email: authForm.email.trim(),
-            password: authForm.password,
-            options: { emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` },
+          const registerResponse = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/username-register`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+            },
+            body: JSON.stringify({ username, password: authForm.password }),
           });
-          if (error) throw error;
-          if (!data.session) {
-            setHasAuthenticatedSession(false);
-            setAuthFeedback({ loading: false, status: 'configured_ready', message: 'Account created. Check your email and confirm your address. Then return here to complete enrollment with your activation code. After enrollment, sign in using your assigned username and password.' });
-            setAuthMode('login');
-            return;
+          const registerResult = await registerResponse.json();
+          if (!registerResponse.ok || !registerResult?.session?.access_token || !registerResult?.session?.refresh_token) {
+            throw new Error(registerResult?.error || 'Username enrollment could not be created.');
           }
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: registerResult.session.access_token,
+            refresh_token: registerResult.session.refresh_token,
+          });
+          if (sessionError) throw sessionError;
         }
         setHasAuthenticatedSession(true);
         await completeActivation();
@@ -563,7 +557,6 @@ export default function AmanahApp() {
       setHasAuthenticatedSession(true);
       if (!profile) {
         setMemberProfile(null);
-        setAuthForm((previous) => ({ ...previous, email: data.user.email || previous.email }));
         setActiveView('portal');
         setAuthMode('register');
         setAuthFeedback({ loading: false, status: 'configured_ready', message: 'Your email is authenticated, but enrollment is not complete. Enter your Admin-issued activation code and full legal name to finish creating your member profile.' });
@@ -623,7 +616,6 @@ export default function AmanahApp() {
     supabase.auth.getUser().then(async ({ data, error }) => {
       if (!active || error || !data.user) return;
       setHasAuthenticatedSession(true);
-      setAuthForm((previous) => ({ ...previous, email: data.user.email || previous.email }));
       try {
         const profile = await loadMemberProfile(data.user.id);
         if (!active) return;
@@ -946,7 +938,6 @@ export default function AmanahApp() {
                 <h2 className="text-2xl font-bold text-slate-900">
                   {authMode === 'login' && (portalAccess === 'admin' ? 'Admin Portal Sign In' : portalAccess === 'front_desk' ? 'Front Desk Sign In' : 'Member Sign In')}
                   {authMode === 'register' && 'Register an JP MARKETING Member Profile'}
-                  {authMode === 'forgot' && 'Recover Portal Access'}
                 </h2>
                 <p className="text-sm text-slate-500 mt-1">
                   {authMode === 'login' &&
@@ -957,8 +948,6 @@ export default function AmanahApp() {
                       : 'Enter your assigned username or Member Number.')}
                   {authMode === 'register' &&
                     'Join our ethical wellness network and community stewardship program.'}
-                  {authMode === 'forgot' &&
-                    'We will dispatch a secure recovery link to your registered email.'}
                 </p>
               </div>
 
@@ -1027,24 +1016,17 @@ export default function AmanahApp() {
                   </div>
                 )}
 
-                {(authMode === 'register' || authMode === 'forgot') && (
+                {authMode === 'register' && (
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                      Email Address
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="email"
-                        required
-                        value={authForm.email}
-                        onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })}
-                        placeholder="member@amanahproject.com"
-                        className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none text-sm transition-all"
-                      />
-                    </div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Choose Username *</label>
+                    <input type="text" required minLength={3} maxLength={40} autoComplete="username" value={authForm.username}
+                      onChange={(e) => setAuthForm({ ...authForm, username: e.target.value.toLowerCase() })}
+                      placeholder="Choose your login username"
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none text-sm transition-all" />
+                    <p className="mt-1 text-xs text-slate-500">Use 3–40 letters, numbers, dots, underscores, or hyphens. You will use this username to sign in.</p>
                   </div>
                 )}
+
                 {authMode === 'login' && (
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
@@ -1138,9 +1120,7 @@ export default function AmanahApp() {
                       ? 'Connecting securely...'
                       : authMode === 'login'
                       ? 'Access JP MARKETING System'
-                      : authMode === 'register'
-                      ? 'Submit Enrollment'
-                      : 'Send Password Reset Link'}
+                      : 'Submit Enrollment'}
                   </span>
                   <ArrowRight className="w-4 h-4 text-amber-400" />
                 </button>
