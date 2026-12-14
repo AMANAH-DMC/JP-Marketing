@@ -205,8 +205,8 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f-]{36}$/i.test(targetUserId)) {
         return json({ error: "Select a valid member account." }, 400);
       }
-      if (password.length < 12 || password.length > 128) {
-        return json({ error: "Password must be between 12 and 128 characters." }, 400);
+      if (password.length < 9 || password.length > 128) {
+        return json({ error: "Password must be between 9 and 128 characters." }, 400);
       }
       if (targetUserId === callerData.user.id) {
         return json({ error: "Use Change Admin Password to update your own password." }, 400);
