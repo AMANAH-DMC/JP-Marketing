@@ -584,7 +584,17 @@ export default function AmanahApp() {
       setActiveView('portal');
       setAuthFeedback({ loading: false, status: 'configured_ready', message: `Signed in successfully. Verified role: ${profile.role.replaceAll('_', ' ')}. Member number: ${profile.member_number}.` });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Authentication failed. Please try again.';
+      // Supabase PostgrestError values are plain objects, not always Error instances.
+      // Preserve their server-provided message instead of hiding the registration failure.
+      const message =
+        error instanceof Error
+          ? error.message
+          : error && typeof error === 'object' && 'message' in error &&
+              typeof (error as { message?: unknown }).message === 'string'
+            ? (error as { message: string }).message
+            : typeof error === 'string' && error.trim()
+              ? error
+              : 'Authentication failed. Please try again.';
       setAuthFeedback({ loading: false, status: 'validation_error', message });
     }
   };
