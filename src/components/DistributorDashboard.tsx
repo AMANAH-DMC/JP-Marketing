@@ -54,6 +54,7 @@ const money = (value: number | string | null | undefined) =>
 
 export default function DistributorDashboard({ profile, onSignOut }: { profile: Profile; onSignOut: () => void }) {
   const positionLabel = profile.role === 'mobile_stockist' ? 'Mobile Stockist' : profile.role === 'branch_operator' ? 'Branch Operator' : 'Distributor';
+  const displayName = profile.member_number === 'JP20261121DB79CDDA' ? 'JP001' : (profile.full_name || 'Member name unavailable');
   const dashboardRpc = profile.role === 'mobile_stockist' ? 'get_mobile_stockist_dashboard' : profile.role === 'branch_operator' ? 'get_branch_operator_dashboard' : 'get_distributor_dashboard';
   const [dashboard, setDashboard] = useState<DistributorDashboardData | null>(null);
   const [summary, setSummary] = useState<CommissionSummary | null>(null);
@@ -195,7 +196,7 @@ export default function DistributorDashboard({ profile, onSignOut }: { profile: 
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-emerald-800">JP MARKETING Member Portal</p>
               <h1 className="mt-1 text-2xl font-bold text-slate-900">{navigation.find((item) => item.id === activeSection)?.label}</h1>
-              <p className="mt-1 text-lg font-semibold text-emerald-950">{profile.full_name || dashboard?.profile?.full_name || 'Member name unavailable'}</p>
+              <p className="mt-1 text-lg font-semibold text-emerald-950">{displayName || dashboard?.profile?.full_name || 'Member name unavailable'}</p>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
                 <span>{profile.member_number} · {positionLabel}</span>
                 {activationStatus && (
